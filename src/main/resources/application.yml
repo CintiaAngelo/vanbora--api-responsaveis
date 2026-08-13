@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: vanbora-responsavel-api
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/vanbora?createDatabaseIfNotExist=true&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:vanbora}
+    password: ${DB_PASSWORD:Vanbora@123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 6MB
+
+  jpa:
+    hibernate:
+      # Esta API NUNCA altera o schema — o banco é compartilhado com a
+      # vanbora-transportador-api, que é a dona das migrations (Flyway).
+      # "validate" garante que o app falha cedo se o mapeamento divergir do
+      # schema real, em vez de tentar alterar tabelas (comportamento de "update").
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        # Cita identificadores para evitar colisão com palavras reservadas
+        # (ex.: role, text, position) em diferentes bancos.
+        globally_quoted_identifiers: true
+    show-sql: false
+
+server:
+  # Porta diferente da vanbora-transportador-api (8080) para rodar as duas em paralelo localmente.
+  port: ${SERVER_PORT:8081}
+
+# Configuração da API VanBora - Responsável
+vanbora:
+  jwt:
+    # Mesmo valor default da vanbora-transportador-api em dev, para que os tokens
+    # emitidos por uma API sejam aceitos pela outra. Em produção, defina
+    # VANBORA_JWT_SECRET (>= 32 caracteres) IGUAL nas duas APIs.
+    secret: ${VANBORA_JWT_SECRET:vanbora-dev-secret-change-me-please-0123456789-abcdefghij}
+    expiration-millis: ${VANBORA_JWT_EXPIRATION:86400000}
+  # Link base usado nos e-mails (assinatura de contrato). Deep link do app por padrão.
+  app:
+    base-url: ${VANBORA_APP_BASE_URL:vanbora://app}
+  # Armazenamento de imagens enviadas (fotos de perfil/dependente/chat), servidas em /uploads.
+  uploads:
+    dir: ${VANBORA_UPLOADS_DIR:uploads}
+    public-path: /uploads
+  # Gateway de pagamento: "simulated" (default) ou "mercadopago".
+  payments:
+    provider: ${VANBORA_PAYMENTS_PROVIDER:simulated}
+    mercadopago:
+      access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
+  # Taxas (frações; ex.: 0.05 = 5%). Mesma fonte de cálculo do transportador,
+  # também exposta ao app em GET /api/config/fees.
+  fees:
+    admin-monthly: ${VANBORA_FEE_ADMIN_MONTHLY:0.05}
+    admin-annual: ${VANBORA_FEE_ADMIN_ANNUAL:0.04}
+    gateway-rate: ${VANBORA_FEE_GATEWAY_RATE:0.0498}
+    gateway-fixed: ${VANBORA_FEE_GATEWAY_FIXED:0.00}
+    fidelity-months: ${VANBORA_FEE_FIDELITY_MONTHS:12}
+    installment-fine: ${VANBORA_FEE_INSTALLMENT_FINE:0.50}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
